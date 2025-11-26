@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head><title>E-Learning Auth</title>
+<style>
+  body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; }
+  .box { border: 1px solid #ccc; padding: 20px; margin-bottom: 20px; border-radius: 8px; }
+  input, select { display: block; width: 100%; margin: 10px 0; padding: 8px; }
+  button { padding: 10px 20px; cursor: pointer; background: #007bff; color: white; border: none; }
+  .response { background: #f0f0f0; padding: 10px; margin-top: 10px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <h1>E-Learning Platform</h1>
+
+  <div class="box">
+    <h3>1. Register</h3>
+    <input id="r-name" placeholder="Name">
+    <input id="r-email" placeholder="Email">
+    <input id="r-pass" type="password" placeholder="Password">
+    <select id="r-role">
+      <option value="user">Student (User)</option>
+      <option value="tutor">Tutor</option>
+      <option value="admin">Admin</option>
+    </select>
+    <button onclick="register()">Register</button>
+    <div id="r-res" class="response"></div>
+  </div>
+
+  <div class="box">
+    <h3>2. Login</h3>
+    <input id="l-email" placeholder="Email">
+    <input id="l-pass" type="password" placeholder="Password">
+    <button onclick="login()">Login & Save Token</button>
+    <div id="l-res" class="response"></div>
+  </div>
+
+  <div class="box">
+    <h3>3. Test Roles (Click to test access)</h3>
+    <button style="background:red" onclick="testAccess('admin-dashboard')">Access Admin Dashboard</button>
+    <br><br>
+    <button style="background:orange" onclick="testAccess('tutor-dashboard')">Access Tutor Dashboard</button>
+    <br><br>
+    <button style="background:green" onclick="testAccess('my-courses')">Access Student Courses</button>
+    <div id="t-res" class="response"></div>
+  </div>
+
+  <script>
+    let token = '';
+
+    async function register() {
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          name: document.getElementById('r-name').value,
+          email: document.getElementById('r-email').value,
+          password: document.getElementById('r-pass').value,
+          role: document.getElementById('r-role').value
+        })
+      });
+      document.getElementById('r-res').innerText = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function login() {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          email: document.getElementById('l-email').value,
+          password: document.getElementById('l-pass').value
+        })
+      });
+      const data = await res.json();
+      if(data.token) token = data.token;
+      document.getElementById('l-res').innerText = JSON.stringify(data, null, 2);
+    }
+
+    async function testAccess(endpoint) {
+      if(!token) return alert('Login first!');
+      const res = await fetch('/api/' + endpoint, {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      document.getElementById('t-res').innerText = JSON.stringify(await res.json(), null, 2);
+    }
+  </script>
+</body>
+</html>
