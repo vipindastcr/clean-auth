@@ -17,6 +17,17 @@ export class LoginUser {
     if (!isValid) throw new Error('Invalid credentials');
 
     const token = this.tokenService.generate({ id: user.id, role: user.role });
-    return { token, user: { id: user.id, name: user.name, role: user.role } };
+    
+    // FIX: We now return firstName and lastName instead of "name"
+    return { 
+        token, 
+        user: { 
+            id: user.id, 
+            firstName: user.firstName,
+            lastName: user.lastName,
+            email: user.email,
+            role: user.role 
+        } 
+    };
   }
 }

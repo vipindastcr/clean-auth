@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const rootDir = 'elearning-auth-rbac';
+// FIXED: uses current directory since you are already inside the folder
+const rootDir = '.'; 
 
 const files = {
   // 1. UPDATE DOMAIN ENTITY
@@ -94,7 +95,7 @@ export class RegisterUser {
     email: string, 
     phone: number, 
     pass: string, 
-    confirmPass: string,
+    confirmPass: string, 
     role: UserRole
   ) {
     // 1. Validate Business Rule: Passwords must match
@@ -168,12 +169,13 @@ export class AuthController {
 // WRITE FILES
 Object.entries(files).forEach(([filePath, content]) => {
   const fullPath = path.join(rootDir, filePath);
-  if (fs.existsSync(fullPath)) {
-      fs.writeFileSync(fullPath, content.trim());
-      console.log(`✅ Updated: ${filePath}`);
-  } else {
-      console.log(`⚠️ File not found (skipped): ${filePath}`);
-  }
+  
+  // Create directory if it doesn't exist (just in case)
+  const dir = path.dirname(fullPath);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+  fs.writeFileSync(fullPath, content.trim());
+  console.log(`✅ Updated: ${filePath}`);
 });
 
-console.log('\n🔄 Backend updated to support First Name, Last Name, Phone, and Confirm Password.');
+console.log('\n🔄 Backend updated successfully!');
