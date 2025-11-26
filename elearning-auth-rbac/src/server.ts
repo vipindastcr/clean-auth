@@ -2,51 +2,52 @@ import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
 import dotenv from 'dotenv';
+
+// Infrastructure
 import { MongoUserRepository } from './infrastructure/repositories/MongoUserRepository';
 import { BcryptHasher } from './infrastructure/services/BcryptHasher';
 import { JwtService } from './infrastructure/services/JwtService';
+
+// Application
 import { RegisterUser } from './application/use-cases/RegisterUser';
 import { LoginUser } from './application/use-cases/LoginUser';
+
+// Presentation
 import { AuthController } from './presentation/controllers/AuthController';
-import { verifyToken, authorize } from './presentation/middleware/authMiddleware';
+import { createAuthRoutes } from './presentation/routes/authRoutes';
+import { createProtectedRoutes } from './presentation/routes/protectedRoutes';
 
 dotenv.config();
+
 const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
 app.use(express.json());
 app.use(cors());
-app.use(express.static('public')); // Serve frontend
+app.use(express.static('public'));
 
-// Dependency Injection Setup
+// --- DEPENDENCY INJECTION (WIRING) ---
+// 1. Infrastructure
 const userRepo = new MongoUserRepository();
 const hasher = new BcryptHasher();
 const tokenService = new JwtService();
 
+// 2. Application (Use Cases)
 const registerUC = new RegisterUser(userRepo, hasher);
 const loginUC = new LoginUser(userRepo, hasher, tokenService);
-const controller = new AuthController(registerUC, loginUC);
 
-// Auth Routes
-app.post('/api/register', controller.register);
-app.post('/api/login', controller.login);
+// 3. Presentation (Controllers)
+const authController = new AuthController(registerUC, loginUC);
 
-// PROTECTED ROUTES (RBAC Testing)
-// 1. Admin Only
-app.get('/api/admin-dashboard', verifyToken, authorize(['admin']), (req, res) => {
-  res.json({ message: 'Welcome Admin! You have full access.' });
-});
+// --- ROUTES ---
+// We pass the controller instance into the route factory
+app.use('/api', createAuthRoutes(authController));
+app.use('/api', createProtectedRoutes());
 
-// 2. Tutor Only
-app.get('/api/tutor-dashboard', verifyToken, authorize(['tutor', 'admin']), (req, res) => {
-  res.json({ message: 'Welcome Tutor! You can manage courses.' });
-});
-
-// 3. User (Student)
-app.get('/api/my-courses', verifyToken, authorize(['user', 'tutor', 'admin']), (req, res) => {
-  res.json({ message: 'Here are your enrolled courses.' });
-});
-
+// --- DATABASE & SERVER START ---
 mongoose.connect(process.env.MONGODB_URI as string)
   .then(() => {
-    app.listen(3000, () => console.log('Server running on http://localhost:3000'));
+    app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
   })
-  .catch(err => console.error(err));
+  .catch(err => console.error('Database connection error:', err));
